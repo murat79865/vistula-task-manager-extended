@@ -149,8 +149,8 @@ curl -X PATCH "https://cjgcowoprhkdntyffrpj.supabase.co/rest/v1/tasks?id=eq.1" \
 
 | Contribution | Pull Request |
 |---|---|
-| My partner Ozan Zaloğlu (student ID 79789, [@ozanzaloglu096](https://github.com/ozanzaloglu096)) implemented `statistics.html` in this repository | PR_LINK_IN_MY_REPO |
-| I implemented the equivalent statistics page in my partner's repository | PR_LINK_IN_PARTNER_REPO |
+| My partner Ozan Zaloğlu (student ID 79789, [@ozanzaloglu096](https://github.com/ozanzaloglu096)) implemented `statistics.html` in this repository | [murat79865/vistula-task-manager-extended#1](https://github.com/murat79865/vistula-task-manager-extended/pull/1) – merged |
+| I (Murat Açıkgöz, 79865) implemented the equivalent statistics page in my partner's repository | [ozanzaloglu096/vistula-task-manager-extended#1](https://github.com/ozanzaloglu096/vistula-task-manager-extended/pull/1) |
 
 ## Running locally
 
