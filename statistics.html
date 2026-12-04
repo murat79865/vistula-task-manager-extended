@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics · Vistula Task Manager Extended</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* page-specific styles, so this page does not depend on other CSS classes */
+    .stats-wrap { max-width: 960px; margin: 24px auto; padding: 0 16px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .stats-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .stats-head h2 { margin: 0; }
+    .stats-head a { font-weight: 600; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+    .stat { background: #fff; border: 1px solid #e2e6ef; border-radius: 10px; padding: 16px; }
+    .stat .label { color: #6b7280; font-size: .85rem; font-weight: 600; }
+    .stat .value { font-size: 2rem; font-weight: 700; margin-top: 6px; color: #1f2430; }
+    .progress { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .progress > div { height: 100%; background: #1f9d55; width: 0; transition: width .4s; }
+    .stats-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e2e6ef; border-radius: 10px; overflow: hidden; margin-top: 20px; }
+    .stats-table th, .stats-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #eef0f5; color: #1f2430; }
+    .stats-table th { background: #f6f8fb; font-size: .85rem; color: #6b7280; }
+    .refresh-btn { background: #2f5bea; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+    .refresh-btn:disabled { opacity: .6; cursor: wait; }
+    .meta { color: #6b7280; font-size: .85rem; margin-top: 14px; }
+    .error { color: #d93b3b; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="stats-wrap">
+    <div class="stats-head">
+      <div>
+        <h2>📊 Task statistics</h2>
+        <a href="index.html">← Back to Task Manager</a>
+      </div>
+      <button id="refresh" class="refresh-btn" type="button">Refresh Statistics</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="label">Total tasks</div><div class="value" id="total">–</div></div>
+      <div class="stat"><div class="label">Completed tasks</div><div class="value" id="completed">–</div></div>
+      <div class="stat"><div class="label">Incomplete tasks</div><div class="value" id="incomplete">–</div></div>
+      <div class="stat">
+        <div class="label">Completed (%)</div><div class="value" id="percent">–</div>
+        <div class="progress"><div id="percent-bar"></div></div>
+      </div>
+    </div>
+
+    <table class="stats-table">
+      <thead><tr><th>Category</th><th>Number of tasks</th></tr></thead>
+      <tbody id="per-category"><tr><td colspan="2">Loading…</td></tr></tbody>
+    </table>
+
+    <p class="meta">
+      Statistics page implemented by student ID <strong id="contributor"></strong> (partner contribution via Pull Request).<br>
+      Data is loaded live from Supabase through the REST API. <span id="updated"></span>
+    </p>
+    <p id="error" class="error"></p>
+  </div>
+
+  <script type="module">
+    // Uses the same Supabase REST client as the main application:
+    //   GET /categories?select=*
+    //   GET /tasks?select=*,categories(name)
+    import { getCategories, getTasks } from './js/api.js';
+
+    const CONTRIBUTOR_STUDENT_ID = '79789';
+    document.getElementById('contributor').textContent = CONTRIBUTOR_STUDENT_ID;
+
+    const refreshButton = document.getElementById('refresh');
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text ?? '';
+      return div.innerHTML;
+    }
+
+    async function loadStatistics() {
+      refreshButton.disabled = true;
+      document.getElementById('error').textContent = '';
+      try {
+        // latest data from the database (nothing is hardcoded)
+        const [categories, tasks] = await Promise.all([getCategories(), getTasks()]);
+
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const incomplete = total - completed;
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 1000) / 10;
+
+        document.getElementById('total').textContent = total;
+        document.getElementById('completed').textContent = completed;
+        document.getElementById('incomplete').textContent = incomplete;
+        document.getElementById('percent').textContent = `${percent}%`;
+        document.getElementById('percent-bar').style.width = `${percent}%`;
+
+        // number of tasks in each category (categories with 0 tasks are shown too)
+        const rows = categories.map(c => ({
+          name: c.name,
+          count: tasks.filter(t => t.category_id === c.id).length
+        }));
+        const withoutCategory = tasks.filter(t => t.category_id === null).length;
+        if (withoutCategory > 0) rows.push({ name: 'No category', count: withoutCategory });
+
+        document.getElementById('per-category').innerHTML = rows.length
+          ? rows.map(r => `<tr><td>${escapeHtml(r.name)}</td><td>${r.count}</td></tr>`).join('')
+          : '<tr><td colspan="2">No categories</td></tr>';
+
+        document.getElementById('updated').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        document.getElementById('error').textContent = err.message;
+      } finally {
+        refreshButton.disabled = false;
+      }
+    }
+
+    refreshButton.addEventListener('click', loadStatistics);
+    loadStatistics();
+  </script>
+</body>
+</html>
